@@ -1,0 +1,32 @@
+# Core Django
+Django==5.1.1
+djangorestframework==3.15.2
+
+# Database
+mysqlclient==2.2.4          # koneksi MySQL/MariaDB
+psycopg2-binary==2.9.9      # optional kalau pakai PostgreSQL
+
+# Dokumen & Template
+python-docx==1.1.2
+docxtpl==0.16.7
+openpyxl==3.1.5
+pandas==2.2.3
+
+# Utils & Middleware
+django-crispy-forms==2.3
+django-filter==24.2
+django-import-export==4.1.1
+django-environ==0.11.2
+django-cors-headers==4.3.1
+
+# Timezone & date
+pytz
+python-dateutil
+
+# Caching & Requests
+requests==2.32.3
+redis==5.0.8                # kalau mau pakai cache redis
+
+# Security & Deploy
+gunicorn==23.0.0
+whitenoise==6.7.0
