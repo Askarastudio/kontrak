@@ -1,0 +1,28 @@
+{% extends "base_adminlte.html" %}
+{% block title %}Dashboard | E-Kontrak{% endblock %}
+{% block content %}
+{% load format_idr %}
+<div class="row">
+  <div class="col-md-4">
+    <div class="small-box bg-info">
+      <div class="inner">
+        <h3>{{ jml_kontrak }}</h3>
+        <p>Total Kontrak</p>
+      </div>
+      <div class="icon"><i class="fas fa-file-signature"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="small-box bg-success">
+      <div class="inner">
+        <h3>{{ nilai_total|idr }}</h3>
+        <p>Nilai Kontrak (Σ)</p>
+      </div>
+      <div class="icon"><i class="fas fa-money-check-alt"></i></div>
+    </div>
+  </div>
+</div>
+<a class="btn btn-primary" href="{% url 'paket_list' %}">
+  <i class="fas fa-plus"></i> Buat Kontrak dari Paket
+</a>
+{% endblock %}

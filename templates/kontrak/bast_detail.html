@@ -1,0 +1,146 @@
+{% extends "base_adminlte.html" %}
+{% block content %}
+<h3>BAST & Berita Acara – {{ k.paket.nama }}</h3>
+
+<form method="post" class="card card-body mb-3">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-md-3">
+      <label class="form-label">No. BAST (STP)</label>
+      <input name="no_stp" value="{{ bast.nomor }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Tanggal BAST</label>
+      <input type="date" name="tanggal_stp" value="{{ bast.tanggal|date:'Y-m-d' }}" class="form-control">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">No. BA Penyelesaian (PHP)</label>
+      <input name="no_php" value="{{ pshp.nomor }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Tanggal BA Penyelesaian</label>
+      <input type="date" name="tanggal_php" value="{{ pshp.tanggal|date:'Y-m-d' }}" class="form-control">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">No. BA Pembayaran (BYR)</label>
+      <input name="no_byr" value="{{ byr.nomor }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Tanggal BA Pembayaran</label>
+      <input type="date" name="tanggal_byr" value="{{ byr.tanggal|date:'Y-m-d' }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Persentase Bayar (%)</label>
+      <input name="persentase" value="{{ byr.persentase|default:100 }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Nilai Bayar (Rp)</label>
+      <input name="nilai_bayar" value="{{ byr.nilai_bayar|default:0 }}" class="form-control">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">No. BA Bobot (BOP)</label>
+      <input name="no_bop" value="{{ bop.nomor }}" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Tanggal BA Bobot</label>
+      <input type="date" name="tanggal_bop" value="{{ bop.tanggal|date:'Y-m-d' }}" class="form-control">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Bobot Total (%)</label>
+      <input name="bobot_total" value="{{ bop.bobot_total|default:100 }}" class="form-control">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Bobot Penyelesaian (%)</label>
+      <input name="bobot_penyelesaian" value="{{ bop.bobot_penyelesaian|default:100 }}" class="form-control">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Bobot Prestasi (%)</label>
+      <input name="bobot_prestasi" value="{{ bop.bobot_prestasi|default:100 }}" class="form-control">
+    </div>
+  </div>
+
+<!-- Aksi BA -->
+<div class="ba-actions d-flex flex-wrap align-items-center pt-2 mt-3 border-top">
+  <!-- Kiri: Simpan -->
+  <div class="btn-group mr-3 mb-2" role="group" aria-label="Aksi Simpan">
+    <button type="submit" name="auto_number" value="1" class="btn btn-primary">
+      <i class="fas fa-magic mr-1"></i> Simpan & Auto-Number
+    </button>
+    <button type="submit" name="save_only" value="1" class="btn btn-outline-secondary">
+      <i class="fas fa-save mr-1"></i> Simpan Pengaturan
+    </button>
+  </div>
+
+  <!-- Kanan: ikon unduhan (besar, tidak saling tindih) -->
+  <div class="ml-auto icon-bar mb-2" role="group" aria-label="Unduh BA">
+    <!-- STP -->
+    <a href="{% url 'download_ba_serah_terima' k.id %}"
+       class="btn btn-success btn-icon-lg"
+       data-toggle="tooltip" title="Unduh BAST (STP)">
+      <i class="fas fa-download"></i>
+      <span class="badge badge-light label-badge">STP</span>
+    </a>
+    <!-- PHP -->
+    <a href="{% url 'download_ba_penyelesaian' k.id %}"
+       class="btn btn-info btn-icon-lg"
+       data-toggle="tooltip" title="Unduh BA Penyelesaian (PHP)">
+      <i class="fas fa-download"></i>
+      <span class="badge badge-light label-badge">PHP</span>
+    </a>
+    <!-- BYR -->
+    <a href="{% url 'download_ba_pembayaran' k.id %}"
+       class="btn btn-warning btn-icon-lg"
+       data-toggle="tooltip" title="Unduh BA Pembayaran (BYR)">
+      <i class="fas fa-download"></i>
+      <span class="badge badge-dark label-badge">BYR</span>
+    </a>
+    <!-- BOP -->
+    {% if k.jenis_kontrak|upper == "KONSTRUKSI" %}
+    <a href="{% url 'download_ba_bobot' k.id %}"
+       class="btn btn-dark btn-icon-lg"
+       data-toggle="tooltip" title="Unduh BA Bobot (BOP)">
+      <i class="fas fa-download"></i>
+      <span class="badge badge-light label-badge">BOP</span>
+    </a>
+    {% else %}
+    <button class="btn btn-secondary btn-icon-lg" disabled
+            data-toggle="tooltip" title="BA Bobot hanya untuk kontrak Konstruksi">
+      <i class="fas fa-download"></i>
+      <span class="badge badge-light label-badge">BOP</span>
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+.icon-bar { display: flex; flex-wrap: wrap; align-items: center; }
+.icon-bar .btn { margin-left: 10px; }
+
+.btn-icon-lg{
+  width: 58px; height: 52px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  position: relative; border-radius: 10px;
+}
+.btn-icon-lg i{ font-size: 22px; line-height: 1; }
+
+.label-badge{
+  position: absolute; right: -6px; bottom: -8px;
+  font-size: 10px; padding: 2px 6px; border-radius: 8px;
+}
+
+/* Responsif kecil */
+@media (max-width: 576px){
+  .btn-icon-lg{ width: 52px; height: 48px; }
+  .icon-bar .btn{ margin-left: 8px; margin-top: 6px; }
+  .ba-actions{ padding-top: 8px; }
+}
+
+</style>
+
+<script>
+  $(function(){ $('[data-toggle="tooltip"]').tooltip(); });
+</script>
+{% endblock %}

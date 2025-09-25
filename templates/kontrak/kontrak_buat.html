@@ -1,0 +1,101 @@
+{% extends "base_adminlte.html" %}
+{% block title %}Buat Kontrak | E-Kontrak{% endblock %}
+{% block content %}
+<h3>Buat Kontrak dari Paket</h3>
+<div class="card">
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-2">Nama Paket</dt><dd class="col-sm-10">{{ paket.nama }}</dd>
+      <dt class="col-sm-2">Tipe</dt><dd class="col-sm-10">{{ paket.tipe }}</dd>
+      <dt class="col-sm-2">HPS</dt><dd class="col-sm-10">{{ paket.hps|default:0 }}</dd>
+    </dl>
+  </div>
+</div>
+
+<form method="post" class="mt-3">{% csrf_token %}
+  <!-- Cari & pilih vendor (realtime) -->
+  <div class="form-group">
+    <label>Cari Vendor (Realtime)</label>
+    <div class="input-group">
+      <input id="qvendor" class="form-control" placeholder="ketik nama perusahaan/NPWP...">
+      <div class="input-group-append">
+        <button type="button" id="btnCari" class="btn btn-secondary">Cari</button>
+      </div>
+    </div>
+    <small class="text-muted">Klik salah satu untuk memilih; sistem akan menyimpan vendor ke database lokal.</small>
+    <div id="hasil" class="mt-2"></div>
+  </div>
+
+  <input type="hidden" name="vendor_id" id="vendor_id" required>
+  <div class="alert alert-info py-2" id="vendor_sel" style="display:none;"></div>
+
+  <div class="form-row">
+    <div class="form-group col-md-6">
+      <label>Nomor Kontrak</label>
+      <input name="nomor" class="form-control" required>
+    </div>
+    <div class="form-group col-md-3">
+      <label>Tanggal</label>
+      <input type="date" name="tanggal" class="form-control" value="{{ today }}" required>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group col-md-3">
+      <label>Masa Pelaksanaan (hari)</label>
+      <input type="number" name="masa_pelaksanaan_hari" class="form-control" value="0" min="0">
+    </div>
+    <div class="form-group col-md-3">
+      <label>Masa Pemeliharaan (hari)</label>
+      <input type="number" name="masa_pemeliharaan_hari" class="form-control" value="0" min="0">
+    </div>
+  </div>
+
+  <button class="btn btn-primary"><i class="fas fa-save"></i> Simpan & Lanjut ke View</button>
+  <a href="{% url 'paket_list' %}" class="btn btn-light">Batal</a>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function cari(cursor=null){
+  const q = document.getElementById('qvendor').value || '';
+  let url = `{% url 'vendor_search_api' %}?q=${encodeURIComponent(q)}`;
+  if (cursor) url += `&cursor=${cursor}`;
+  const res = await fetch(url); const js = await res.json();
+  const box = document.getElementById('hasil'); box.innerHTML = '';
+
+  (js.data || []).forEach(v => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; // penting: jangan submit form!
+    btn.className = 'btn btn-sm btn-outline-primary m-1';
+    btn.textContent = `${v.nama_perusahaan} — ${v.nama_direktur} — ${v.npwp}`;
+    btn.addEventListener('click', async (ev) => {
+      ev.preventDefault();
+      const pick = await fetch(`{% url 'vendor_pick_and_cache' %}?id=${v.id}`);
+      const pj = await pick.json();
+      document.getElementById('vendor_id').value = pj.vendor_id;
+      const sel = document.getElementById('vendor_sel');
+      sel.style.display='block';
+      sel.textContent = `Dipilih: ${pj.nama_pt} (ID lokal: ${pj.vendor_id})`;
+    });
+    box.appendChild(btn);
+  });
+
+  if (js.next_cursor){
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'btn btn-sm btn-light m-1';
+    next.textContent = 'Muat lainnya...';
+    next.onclick = ()=>cari(js.next_cursor);
+    box.appendChild(next);
+  }
+}
+
+document.getElementById('btnCari').onclick = ()=>cari();
+document.getElementById('qvendor').addEventListener('keydown', (e)=>{
+  if (e.key === 'Enter') { e.preventDefault(); cari(); }
+});
+</script>
+{% endblock %}

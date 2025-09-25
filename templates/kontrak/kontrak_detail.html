@@ -1,0 +1,243 @@
+{% extends "base_adminlte.html" %}
+{% block title %}Detail Kontrak | E-Kontrak{% endblock %}
+{% block content %}
+{% load format_idr %}
+
+<div class="d-flex justify-content-between align-items-center">
+  <h3 class="mb-0">Kontrak: {{ k.nomor }}</h3>
+  <div>
+    {% if k.status == "PROSES" %}
+      <span class="badge bg-warning text-dark">PROSES</span>
+    {% elif k.status == "SELESAI" %}
+      <span class="badge bg-success">SELESAI</span>
+    {% else %}
+      <span class="badge bg-secondary">DRAFT</span>
+    {% endif %}
+  </div>
+</div>
+<hr>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="card card-body">
+      <h5 class="mb-3">Informasi Paket</h5>
+      <p class="mb-1"><b>Nama:</b> {{ k.paket.nama }}</p>
+      <p class="mb-1"><b>Tipe:</b> {{ k.jenis_kontrak }}</p>
+      <p class="mb-0"><b>Tanggal:</b> {{ k.tanggal|date:"d F Y" }}</p>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card card-body">
+      <h5 class="mb-3">Penyedia</h5>
+      <p class="mb-1"><b>Perusahaan:</b> {{ k.vendor.nama_pt }}</p>
+      <p class="mb-1"><b>Direktur:</b> {{ k.vendor.direktur }}</p>
+      <p class="mb-1"><b>NPWP:</b> {{ k.vendor.npwp }}</p>
+      <p class="mb-0"><b>Alamat:</b> {{ k.vendor.alamat }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-body">
+    <div class="mb-2">
+      <!-- SPEK TEKNIS -->
+      <a class="btn btn-outline-secondary" href="{% url 'export_spek' k.id %}">
+        <i class="fas fa-download"></i> Download Spek Teknis (XLSX)
+      </a>
+      <form class="d-inline" action="{% url 'import_spek' k.id %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="file" name="file" accept=".xlsx,.csv" required>
+        <button class="btn btn-outline-primary"><i class="fas fa-file-upload"></i> Import Spek Teknis</button>
+      </form>
+    </div>
+
+    <div class="mb-2">
+      <!-- RAB LAMPIRAN -->
+      <a class="btn btn-outline-secondary" href="{% url 'export_rab' k.id %}">
+        <i class="fas fa-file-excel"></i> Export RAB (XLSX)
+      </a>
+      <form class="d-inline" action="{% url 'import_rab' k.id %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="file" name="file" accept=".xlsx" required>
+        <button class="btn btn-outline-primary"><i class="fas fa-file-upload"></i> Import RAB & Simpan Lampiran</button>
+      </form>
+
+      {% if k.status != "SELESAI" %}
+      <a class="btn btn-success" href="{% url 'kontrak_mark_selesai' k.id %}"
+         onclick="return confirm('Tandai SELESAI/BAST?');">
+        <i class="fas fa-check"></i> Tandai SELESAI (BAST)
+      </a>
+      {% endif %}
+    </div>
+
+    <div class="mb-2">
+      <!-- Generate dokumen Word (opsional) -->
+      <a class="btn btn-outline-dark" href="{% url 'generate_kontrak' k.id %}"><i class="far fa-file-word"></i> Surat Perjanjian</a>
+      <a class="btn btn-outline-dark" href="{% url 'bast_detail' k.id %}">
+        <i class="far fa-file-word"></i> BAST & BA Lainnya
+      </a>
+    </div>
+
+    <hr>
+    <h5>Item Kontrak</h5>
+  <table id="items-table" class="table table-bordered table-sm">
+    <thead class="thead-light">
+      <tr>
+        <th>No</th><th>Uraian</th><th>Spesifikasi</th>
+        <th class="text-right" style="width:90px">Qty</th>
+        <th style="width:70px">Sat</th>
+        <th class="text-right" style="width:150px">Harga</th>
+        <th class="text-right" style="width:150px">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for it in k.items.all %}
+      <tr data-item-id="{{ it.id }}">
+        <td>{{ forloop.counter }}</td>
+        <td>{{ it.uraian }}</td>
+        <td>{{ it.deskripsi|linebreaksbr }}</td>
+
+        <td class="text-right">
+          {% if k.status != "SELESAI" %}
+            <input type="number" step="any" min="0"
+                  class="form-control form-control-sm inp-qty"
+                  value="{{ it.qty|floatformat:2 }}">
+          {% else %}
+            {{ it.qty }}
+          {% endif %}
+        </td>
+
+        <td>{{ it.sat }}</td>
+
+        <td class="text-right">
+          {% if k.status != "SELESAI" %}
+            <input type="text" inputmode="numeric"
+                  class="form-control form-control-sm inp-harga"
+                  value="{{ it.harga_satuan|idr }}">
+          {% else %}
+            {{ it.harga_satuan|idr }}
+          {% endif %}
+        </td>
+
+        <td class="text-right" id="row-total-{{ it.id }}">{{ it.total|idr }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="text-center">Belum ada item.</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="6" class="text-right">Nilai Kontrak</th>
+        <th class="text-right" id="kontrak-total">{{ k.nilai_kontrak|idr }}</th>
+      </tr>
+    </tfoot>
+  </table>
+
+    <hr>
+    <h5>Upload Lampiran Lain</h5>
+    <form action="{% url 'kontrak_upload' k.id %}" method="post" enctype="multipart/form-data" class="row g-2">
+      {% csrf_token %}
+      <div class="col-md-3">
+        <select name="jenis" class="form-control">
+          <option value="LAMPIRAN">Lampiran Kontrak</option>
+          <option value="SPEK">Spek Teknis</option>
+          <option value="RAB">RAB Lampiran</option>
+          <option value="LAIN">Lainnya</option>
+        </select>
+      </div>
+      <div class="col-md-5"><input name="nama" class="form-control" placeholder="Nama lampiran"></div>
+      <div class="col-md-3"><input type="file" name="file" class="form-control" required></div>
+      <div class="col-md-1"><button class="btn btn-primary w-100">Upload</button></div>
+    </form>
+
+    <ul class="mt-3 list-group">
+      {% for f in k.lampiran.all %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span>{{ f.nama }} <small class="text-muted">({{ f.get_jenis_display }})</small></span>
+          <a href="{{ f.file.url }}" class="btn btn-sm btn-outline-secondary">Download</a>
+        </li>
+      {% empty %}
+        <li class="list-group-item">Belum ada lampiran.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+{% if k.status != "SELESAI" %}
+<script>
+(function(){
+  // Ambil CSRF dari cookie
+  function getCookie(name) {
+    const m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+    return m ? decodeURIComponent(m[2]) : null;
+  }
+  const CSRF = getCookie('csrftoken');
+
+  // helper format & parse rupiah
+  const fmt = n => (Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const strip = s => (s||'').toString().replace(/\./g,'').replace(/,/g,'').replace(/\s/g,'');
+
+  // debounce map per-item
+  const timers = {};
+  const debounce = (id, fn, t=350) => { clearTimeout(timers[id]); timers[id] = setTimeout(fn, t); };
+
+  const table = document.getElementById('items-table');
+
+  // Event delegation untuk semua input qty/harga
+  table.addEventListener('input', handleEdit, true);
+  table.addEventListener('change', handleEdit, true);
+  table.addEventListener('blur', handleEdit, true);
+
+  function handleEdit(e){
+    const target = e.target;
+    if (!target.classList.contains('inp-qty') && !target.classList.contains('inp-harga')) return;
+
+    const tr = target.closest('tr[data-item-id]');
+    const id = tr.getAttribute('data-item-id');
+    const qtyEl = tr.querySelector('.inp-qty');
+    const hrgEl = tr.querySelector('.inp-harga');
+
+    // qty dari <input type=number> bisa pakai koma di UI ⇒ normalisasi
+    const qty   = parseFloat((qtyEl.value || '').replace(',', '.')) || 0;
+    const harga = parseInt(strip(hrgEl ? hrgEl.value : '0'), 10) || 0;
+
+    // update UI total baris lokal
+    const rowTotal = Math.round(qty * harga);
+    const rowCell = document.getElementById('row-total-' + id);
+    if (rowCell) rowCell.textContent = fmt(rowTotal);
+
+    // rapikan tampilan harga saat blur
+    if (target === hrgEl && e.type === 'blur'){
+      hrgEl.value = fmt(harga);
+    }
+
+    // kirim ke server (debounce)
+    debounce(id, () => {
+      fetch("{% url 'kontrak_item_update' 0 %}".replace('/0/', `/${id}/`), {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': CSRF,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: new URLSearchParams({ qty: qty, harga: harga })
+      })
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok){
+          // sinkronkan angka final dari server
+          if (rowCell) rowCell.textContent = fmt(d.row_total);
+          const totalEl = document.getElementById('kontrak-total');
+          if (totalEl) totalEl.textContent = fmt(d.kontrak_total);
+        }
+      })
+      .catch(console.error);
+    });
+  }
+})();
+</script>
+{% endif %}
+
+{% endblock %}
+
+

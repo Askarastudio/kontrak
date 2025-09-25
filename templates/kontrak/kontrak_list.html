@@ -1,0 +1,27 @@
+{% extends "base_adminlte.html" %}
+{% block title %}Daftar Kontrak | E-Kontrak{% endblock %}
+{% block content %}
+<h3>Daftar Kontrak</h3>
+<table class="table table-hover align-middle">
+  <thead class="thead-light"><tr><th>View</th><th>Nomor</th><th>Paket</th><th>Tanggal</th><th>Status</th></tr></thead>
+  <tbody>
+    {% for k in kontrak_list %}
+      <tr class="{% if k.status == 'PROSES' %}table-warning{% elif k.status == 'SELESAI' %}table-success{% endif %}">
+        <td><a class="btn btn-sm btn-outline-primary" href="{% url 'kontrak_detail' k.id %}">View</a></td>
+        <td>{{ k.nomor }}</td>
+        <td>{{ k.paket.nama }}</td>
+        <td>{{ k.tanggal|date:"d M Y" }}</td>
+        <td>
+          {% if k.status == "PROSES" %}
+            <span class="badge bg-warning text-dark">Proses</span>
+          {% elif k.status == "SELESAI" %}
+            <span class="badge bg-success">Selesai</span>
+          {% else %}
+            <span class="badge bg-secondary">Draft</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
